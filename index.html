@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trò Chơi 30 Từ Khó</title>
+    <!-- Tích hợp Tailwind CSS qua CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tích hợp FontAwesome cho các icon (thay thế cho lucide-react) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .animate-shake { animation: shake 0.2s ease-in-out 0s 2; }
+        
+        /* Tiện ích ẩn phần tử */
+        .hidden-view { display: none !important; }
+    </style>
+</head>
+<body class="font-sans text-slate-800">
+
+    <!-- Màn hình Bắt đầu -->
+    <div id="start-screen" class="min-h-screen bg-rose-50 flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-white rounded-3xl p-10 shadow-2xl text-center border-4 border-rose-100">
+            <div class="bg-rose-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i class="fa-solid fa-brain text-rose-600 text-4xl"></i>
+            </div>
+            <h1 class="text-3xl font-black text-slate-800 mb-4">Thử Thách 30 Từ Khó</h1>
+            <p class="text-slate-600 mb-8 leading-relaxed">
+                Chúng tôi đã chọn ra 30 từ vựng phức tạp nhất từ danh sách của bạn. Bạn đã sẵn sàng để chinh phục chưa?
+            </p>
+            <button id="btn-start" class="w-full py-4 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl font-bold text-xl shadow-lg transition-all hover:scale-105 active:scale-95">
+                Bắt đầu ngay
+            </button>
+        </div>
+    </div>
+
+    <!-- Màn hình Trò chơi -->
+    <div id="game-screen" class="hidden-view min-h-screen bg-slate-50 flex-col items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
+            <!-- Header -->
+            <div class="bg-rose-600 p-6 text-white flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-rose-500 rounded-lg">
+                        <i class="fa-solid fa-brain text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold leading-tight">Hard Mode</h1>
+                        <p class="text-rose-100 text-xs uppercase tracking-widest font-semibold">30 Từ chọn lọc</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 bg-rose-500 px-4 py-2 rounded-full border border-rose-400">
+                    <i class="fa-solid fa-trophy text-yellow-300 text-lg"></i>
+                    <span id="score-display" class="font-mono font-bold text-lg">0</span>
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="p-8 space-y-8">
+                <div class="text-center space-y-3">
+                    <span class="inline-block px-3 py-1 bg-rose-50 text-rose-600 text-xs font-bold rounded-full uppercase">Định nghĩa</span>
+                    <h2 id="word-definition" class="text-3xl font-extrabold text-slate-800 leading-tight">...</h2>
+                </div>
+
+                <div class="bg-slate-50 p-6 rounded-2xl border-2 border-dashed border-slate-200">
+                    <div id="scrambled-container" class="flex flex-wrap justify-center gap-2">
+                        <!-- Chữ cái sẽ được render vào đây bằng JS -->
+                    </div>
+                </div>
+
+                <form id="game-form" class="space-y-4">
+                    <div class="relative">
+                        <input
+                            type="text"
+                            id="user-input"
+                            placeholder="Gõ từ bạn đoán được..."
+                            class="w-full px-4 py-5 text-center text-xl font-bold rounded-2xl border-2 outline-none transition-all border-slate-200 focus:border-rose-400 focus:ring-4 focus:ring-rose-100"
+                            autocomplete="off"
+                        />
+                        <i id="icon-correct" class="fa-solid fa-circle-check absolute right-4 top-1/2 -translate-y-1/2 text-green-500 text-2xl hidden-view"></i>
+                        <i id="icon-incorrect" class="fa-solid fa-circle-xmark absolute right-4 top-1/2 -translate-y-1/2 text-red-500 text-2xl hidden-view"></i>
+                    </div>
+
+                    <div id="hint-container" class="hidden-view text-center p-4 bg-amber-50 rounded-2xl border border-amber-200 text-amber-800 transition-all">
+                        <p class="text-sm font-medium">Gợi ý từ gốc có <span id="hint-length" class="font-bold">0</span> ký tự.</p>
+                        <p class="text-lg font-bold">Bắt đầu bằng: "<span id="hint-start"></span>"</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <button type="button" id="btn-hint" class="flex items-center justify-center gap-2 py-3 bg-white border-2 border-slate-200 text-slate-600 rounded-xl font-bold hover:bg-slate-50 disabled:opacity-50 transition-all">
+                            <i class="fa-solid fa-lightbulb text-lg"></i> Gợi ý
+                        </button>
+                        <button type="button" id="btn-skip" class="flex items-center justify-center gap-2 py-3 bg-white border-2 border-slate-200 text-slate-600 rounded-xl font-bold hover:bg-slate-50 transition-all">
+                            <i class="fa-solid fa-forward-fast text-lg"></i> Bỏ qua
+                        </button>
+                    </div>
+
+                    <div id="action-buttons-container">
+                        <button type="submit" id="btn-submit" class="w-full py-5 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl font-bold text-xl shadow-lg shadow-rose-100 transition-all">
+                            Kiểm tra đáp án
+                        </button>
+                        <button type="button" id="btn-next" class="hidden-view w-full py-5 bg-green-500 hover:bg-green-600 text-white rounded-2xl font-bold text-xl shadow-lg shadow-green-100 transition-all flex items-center justify-center gap-2">
+                            Tuyệt vời! Tiếp theo <i class="fa-solid fa-rotate-right text-xl"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="px-8 pb-8 text-center text-slate-400 text-sm">
+                Nhấn "Enter" để kiểm tra nhanh
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Danh sách 30 từ khó
+        const hardWordList = [
+            { en: "Arrange", vi: "Sắp xếp" },
+            { en: "Shovel", vi: "Cái xẻng" },
+            { en: "Airport", vi: "Sân bay" },
+            { en: "Bedroom", vi: "Phòng ngủ" },
+            { en: "Evening", vi: "Buổi tối" },
+            { en: "Have breakfast", vi: "Có bữa ăn sáng" },
+            { en: "Stair", vi: "Cầu thang" },
+            { en: "Machine", vi: "Máy móc" },
+            { en: "Ceiling", vi: "Trần nhà" },
+            { en: "Work on", vi: "Làm việc với" },
+            { en: "Reach for", vi: "Với tới" },
+            { en: "Look out", vi: "Nhìn ra ngoài" },
+            { en: "Install", vi: "Lắp đặt" },
+            { en: "Lie down", vi: "Nằm xuống" },
+            { en: "Pay for", vi: "Chi trả, thanh toán" },
+            { en: "Sweater", vi: "Áo len chui đầu" },
+            { en: "A pair of", vi: "Một đôi" },
+            { en: "Adjust", vi: "Điều chỉnh" },
+            { en: "Apron", vi: "Tạp dề" },
+            { en: "Homework", vi: "Bài tập về nhà" },
+            { en: "Listen to", vi: "Lắng nghe" },
+            { en: "Notebook", vi: "Vở bài tập" },
+            { en: "Worker", vi: "Người làm việc, công nhân" },
+            { en: "Student", vi: "Học sinh, sinh viên" },
+            { en: "Document", vi: "Tài liệu" },
+            { en: "Building", vi: "Tòa nhà" },
+            { en: "Equipment", vi: "Thiết bị" },
+            { en: "Clothing shop", vi: "Cửa hàng quần áo" },
+            { en: "Garden", vi: "Vườn" },
+            { en: "Review", vi: "Xem xét và đánh giá" }
+        ];
+
+        // Quản lý State
+        let state = {
+            currentIndex: 0,
+            scrambled: "",
+            status: "playing", // playing, correct, incorrect
+            score: 0,
+            hintUsed: false,
+            showHint: false
+        };
+
+        // Tham chiếu DOM
+        const els = {
+            startScreen: document.getElementById('start-screen'),
+            gameScreen: document.getElementById('game-screen'),
+            btnStart: document.getElementById('btn-start'),
+            scoreDisplay: document.getElementById('score-display'),
+            wordDefinition: document.getElementById('word-definition'),
+            scrambledContainer: document.getElementById('scrambled-container'),
+            gameForm: document.getElementById('game-form'),
+            userInput: document.getElementById('user-input'),
+            iconCorrect: document.getElementById('icon-correct'),
+            iconIncorrect: document.getElementById('icon-incorrect'),
+            hintContainer: document.getElementById('hint-container'),
+            hintLength: document.getElementById('hint-length'),
+            hintStart: document.getElementById('hint-start'),
+            btnHint: document.getElementById('btn-hint'),
+            btnSkip: document.getElementById('btn-skip'),
+            btnSubmit: document.getElementById('btn-submit'),
+            btnNext: document.getElementById('btn-next')
+        };
+
+        // Logic trò chơi
+        function shuffle(word) {
+            const arr = word.toLowerCase().split('');
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr.join('');
+        }
+
+        function generateNewWord() {
+            const word = hardWordList[state.currentIndex].en;
+            let newScrambled = shuffle(word);
+            
+            while (newScrambled === word.toLowerCase() && word.length > 3) {
+                newScrambled = shuffle(word);
+            }
+            
+            state.scrambled = newScrambled;
+            state.status = "playing";
+            state.hintUsed = false;
+            state.showHint = false;
+            
+            els.userInput.value = "";
+            els.userInput.focus();
+            
+            updateUI();
+        }
+
+        function nextWord() {
+            const nextIdx = Math.floor(Math.random() * hardWordList.length);
+            state.currentIndex = nextIdx === state.currentIndex ? (nextIdx + 1) % hardWordList.length : nextIdx;
+            generateNewWord();
+        }
+
+        function handleCheck(e) {
+            if(e) e.preventDefault();
+            
+            const target = hardWordList[state.currentIndex].en.toLowerCase().trim();
+            const input = els.userInput.value.toLowerCase().trim();
+
+            if (input === target) {
+                state.status = "correct";
+                state.score += (state.hintUsed ? 10 : 20);
+                updateUI();
+            } else {
+                state.status = "incorrect";
+                updateUI();
+                
+                // Kích hoạt lại reflow để chạy lại animation shake
+                els.userInput.classList.remove('animate-shake');
+                void els.userInput.offsetWidth; 
+                els.userInput.classList.add('animate-shake');
+                
+                setTimeout(() => {
+                    if (state.status === "incorrect") {
+                        state.status = "playing";
+                        updateUI();
+                    }
+                }, 1000);
+            }
+        }
+
+        function useHint() {
+            state.hintUsed = true;
+            state.showHint = true;
+            updateUI();
+            els.userInput.focus();
+        }
+
+        // Cập nhật Giao diện
+        function updateUI() {
+            const currentWord = hardWordList[state.currentIndex];
+
+            // Header & Info
+            els.scoreDisplay.innerText = state.score;
+            els.wordDefinition.innerText = currentWord.vi;
+
+            // Render Scrambled Word
+            els.scrambledContainer.innerHTML = '';
+            state.scrambled.split('').forEach(char => {
+                const div = document.createElement('div');
+                if (char === ' ') {
+                    div.className = 'w-9 h-11 bg-transparent border-none rounded-lg flex items-center justify-center text-xl font-black text-rose-700 uppercase shadow-sm';
+                    div.innerText = '•';
+                } else {
+                    div.className = 'w-9 h-11 bg-white border-b-4 border-rose-200 rounded-lg flex items-center justify-center text-xl font-black text-rose-700 uppercase shadow-sm';
+                    div.innerText = char;
+                }
+                els.scrambledContainer.appendChild(div);
+            });
+
+            // Gợi ý
+            if (state.showHint) {
+                els.hintLength.innerText = currentWord.en.length;
+                els.hintStart.innerText = currentWord.en[0];
+                els.hintContainer.classList.remove('hidden-view');
+            } else {
+                els.hintContainer.classList.add('hidden-view');
+            }
+
+            // Nút gợi ý
+            els.btnHint.disabled = state.hintUsed || state.status === 'correct';
+
+            // Trạng thái Input & Nút
+            // Reset các class đặc biệt của input
+            els.userInput.className = "w-full px-4 py-5 text-center text-xl font-bold rounded-2xl border-2 outline-none transition-all";
+            els.iconCorrect.classList.add('hidden-view');
+            els.iconIncorrect.classList.add('hidden-view');
+            els.btnSubmit.classList.add('hidden-view');
+            els.btnNext.classList.add('hidden-view');
+
+            if (state.status === 'correct') {
+                els.userInput.classList.add('border-green-500', 'bg-green-50', 'text-green-700');
+                els.iconCorrect.classList.remove('hidden-view');
+                els.btnNext.classList.remove('hidden-view');
+            } else if (state.status === 'incorrect') {
+                els.userInput.classList.add('border-red-500', 'bg-red-50', 'text-red-700', 'animate-shake');
+                els.iconIncorrect.classList.remove('hidden-view');
+                els.btnSubmit.classList.remove('hidden-view');
+            } else {
+                els.userInput.classList.add('border-slate-200', 'focus:border-rose-400', 'focus:ring-4', 'focus:ring-rose-100');
+                els.btnSubmit.classList.remove('hidden-view');
+            }
+        }
+
+        // Đăng ký Event Listeners
+        els.btnStart.addEventListener('click', () => {
+            els.startScreen.classList.add('hidden-view');
+            els.gameScreen.classList.remove('hidden-view');
+            els.gameScreen.classList.add('flex'); // Add flex for layout
+            state.currentIndex = 0;
+            generateNewWord();
+        });
+
+        els.gameForm.addEventListener('submit', handleCheck);
+        els.btnHint.addEventListener('click', useHint);
+        els.btnSkip.addEventListener('click', nextWord);
+        els.btnNext.addEventListener('click', nextWord);
+
+    </script>
+</body>
+</html>
